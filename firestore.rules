@@ -1,0 +1,70 @@
+/**
+ * @fileoverview Firestore Security Rules for FileWise application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model, where each user has exclusive access to their own files and folders.
+ * Contact messages are writeable by any authenticated user and readable by any authenticated user.
+ *
+ * Data Structure:
+ * All file metadata is stored under the /users/{userId}/files/{fileId} path.
+ * All folders are stored under the /users/{userId}/folders/{folderId} path.
+ * All contact messages are stored under the /tform-contact-messages/{messageId} path.
+ *
+ * Key Security Decisions:
+ * - Users can only access the files and folders they own.
+ * - List operations are restricted to the owner of the user path.
+ * - Contact messages can be created by any authenticated user.
+ * - Contact messages can be read by any authenticated user.
+ * - Data shape is not strictly enforced during this prototyping phase.
+ *
+ * Denormalization for Authorization:
+ *  - The `userId` is present in the path which allows for a fast, simple `isOwner(userId)` check with no extra reads.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows a user to manage their own file metadata.
+     */
+    match /users/{userId}/files/{fileId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == fileId;
+      allow update: if isSignedIn() && isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+    
+    /**
+     * @description Allows a user to manage their own folders.
+     */
+    match /users/{userId}/folders/{folderId} {
+       allow get: if isSignedIn() && isOwner(userId);
+       allow list: if isSignedIn() && isOwner(userId);
+       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == folderId;
+       allow update: if isSignedIn() && isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
+       allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+    
+    /**
+     * @description Allows authenticated users to submit and read contact messages.
+     */
+    match /tform-contact-messages/{messageId} {
+       allow read: if isSignedIn();
+       allow create: if isSignedIn() && request.resource.data.id == messageId;
+    }
+
+    // --- Helper functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
+    }
+  }
+}

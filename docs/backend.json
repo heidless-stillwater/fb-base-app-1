@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "FileMetadata": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FileMetadata",
+      "type": "object",
+      "description": "Stores metadata for each uploaded file.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the file metadata entry."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The original name of the uploaded file."
+        },
+        "fileType": {
+          "type": "string",
+          "description": "The MIME type of the file (e.g., 'image/jpeg', 'application/pdf')."
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "The size of the file in bytes."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date and time when the file was uploaded.",
+          "format": "date-time"
+        },
+        "lastModified": {
+          "type": "string",
+          "description": "The date and time when the file was last modified.",
+          "format": "date-time"
+        },
+        "storageLocation": {
+          "type": "string",
+          "description": "The location where the file is stored (e.g., a URL or file path)."
+        },
+        "aiCategories": {
+          "type": "array",
+          "description": "AI-generated categories for the file.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "path": {
+          "type": "string",
+          "description": "The folder path where the file is located. Root is '/'."
+        }
+      },
+      "required": [
+        "id",
+        "fileName",
+        "fileType",
+        "fileSize",
+        "uploadDate",
+        "storageLocation",
+        "path"
+      ]
+    },
+    "Folder": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Folder",
+      "type": "object",
+      "description": "Represents a folder in the file system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the folder."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the folder."
+        },
+        "path": {
+          "type": "string",
+          "description": "The full path of the folder, e.g., '/work/project-a/'."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The date and time when the folder was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "path",
+        "createdAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "Contact Message",
+      "type": "object",
+      "description": "Represents a message submitted through the contact form.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the message."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the person who submitted the message."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email of the person who submitted the message."
+        },
+        "message": {
+          "type": "string",
+          "description": "The content of the message."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The date and time when the message was submitted."
+        },
+        "attachmentUrl": {
+          "type": "string",
+          "description": "URL of the uploaded attachment in Firebase Storage.",
+          "format": "uri"
+        },
+        "attachmentFileName": {
+          "type": "string",
+          "description": "The original file name of the attachment."
+        }
+      },
+      "required": ["id", "name", "email", "message", "submittedAt"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/files/{fileId}",
+        "definition": {
+          "entityName": "FileMetadata",
+          "schema": {
+            "$ref": "#/backend/entities/FileMetadata"
+          },
+          "description": "Stores metadata for files uploaded by a specific user. Enforces path-based ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the file."
+            },
+            {
+              "name": "fileId",
+              "description": "The unique identifier of the file metadata."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/folders/{folderId}",
+        "definition": {
+          "entityName": "Folder",
+          "schema": {
+            "$ref": "#/backend/entities/Folder"
+          },
+          "description": "Stores folders created by a specific user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the folder."
+            },
+            {
+              "name": "folderId",
+              "description": "The unique identifier of the folder."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tform-contact-messages/{messageId}",
+        "definition": {
+          "entityName": "ContactMessage",
+          "schema": {
+            "$ref": "#/backend/entities/ContactMessage"
+          },
+          "description": "Stores messages submitted from the contact form."
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure secure and efficient file and folder management. By using separate collections for files and folders under each user, we can enforce ownership-based security rules easily and query for items within a specific path efficiently. The 'tform-contact-messages' collection is a global collection for contact form submissions."
+  }
+}
